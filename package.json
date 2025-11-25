@@ -1,0 +1,31 @@
+{
+  "name": "tinder-clone",
+  "version": "1.0.0",
+  "description": "Full-stack Tinder clone application with React frontend and Node.js backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "start": "concurrently \"npm run start:backend\" \"npm run start:frontend\"",
+    "start:backend": "cd backend && npm start",
+    "start:frontend": "cd frontend && npm run preview",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install",
+    "build": "cd frontend && npm run build",
+    "lint": "cd frontend && npm run lint",
+    "clean": "rimraf backend/node_modules frontend/node_modules node_modules",
+    "reset": "npm run clean && npm run install:all"
+  },
+  "keywords": ["tinder", "dating", "react", "node", "express", "mongodb", "full-stack"],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "rimraf": "^5.0.5"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ]
+}

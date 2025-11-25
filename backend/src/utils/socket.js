@@ -29,6 +29,19 @@ export const initializeSocket = (io) => {
         message,
         matchId
       });
+
+      // Also send to user's personal rooms for notifications
+      const otherUserId = message.sender === message.match?.user1 
+        ? message.match?.user2 
+        : message.match?.user1;
+      
+      if (otherUserId) {
+        socket.to(otherUserId.toString()).emit('conversation-updated', {
+          matchId,
+          lastMessage: message,
+          timestamp: new Date()
+        });
+      }
       
       console.log(`📨 Message sent to match ${matchId}`);
     });

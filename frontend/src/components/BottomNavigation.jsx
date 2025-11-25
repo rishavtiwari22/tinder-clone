@@ -12,8 +12,8 @@ const BottomNavigation = () => {
     { path: '/profile', icon: User, label: 'Profile', key: 'profile' },
   ];
 
-  // Don't show navigation on auth page
-  if (location.pathname === '/auth') {
+  // Don't show navigation on auth page or chat pages
+  if (location.pathname === '/auth' || location.pathname.startsWith('/chat/')) {
     return null;
   }
 

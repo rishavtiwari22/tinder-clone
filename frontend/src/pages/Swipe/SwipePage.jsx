@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, X, RotateCcw, MessageCircle, Info, User, MapPin, Sparkles, Star } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { quickLogin, checkAuthStatus } from '../../utils/quickAuth.js';
 
 const SwipePage = () => {
   const [profiles, setProfiles] = useState([]);
@@ -12,13 +13,32 @@ const SwipePage = () => {
   const [showDetails, setShowDetails] = useState(false);
   const constraintsRef = useRef(null);
 
+  // Remove duplicate auth functions - using imports from quickAuth.js
+
   useEffect(() => {
-    fetchProfiles();
+    const initAuth = async () => {
+      // Check if user is authenticated
+      const isAuth = checkAuthStatus();
+      
+      if (!isAuth) {
+        console.log('🔐 No authentication found. Attempting quick login...');
+        const loginSuccess = await quickLogin();
+        if (!loginSuccess) {
+          toast.error('Please log in to use the app');
+          return;
+        }
+      }
+      
+      fetchProfiles();
+    };
+    
+    initAuth();
   }, []);
 
-  const fetchProfiles = async () => {
+  const fetchProfiles = async (isRefresh = false) => {
     try {
-      const response = await axios.get('/users/discover');
+      const endpoint = isRefresh ? '/users/discover/refresh' : '/users/discover';
+      const response = await axios.get(endpoint);
       setProfiles(response.data.users || []);
       setLoading(false);
     } catch (error) {
@@ -37,7 +57,7 @@ const SwipePage = () => {
     try {
       if (direction === 'right') {
         // Like the user
-        const response = await axios.post('/matches/like', {
+        const response = await axios.post('/users/swipe/like', {
           targetUserId: currentProfile._id
         });
 
@@ -51,7 +71,7 @@ const SwipePage = () => {
         }
       } else {
         // Pass on the user
-        await axios.post('/matches/pass', {
+        await axios.post('/users/swipe/pass', {
           targetUserId: currentProfile._id
         });
       }
@@ -64,7 +84,58 @@ const SwipePage = () => {
 
     } catch (error) {
       console.error('Swipe error:', error);
-      toast.error('Something went wrong');
+      console.error('Error details:', error.response?.data);
+      console.error('Current profile:', currentProfile);
+      console.error('Target user ID:', currentProfile?._id);
+      
+      if (error.response?.status === 401) {
+        toast.error('Please log in to continue');
+      } else if (error.response?.status === 400) {
+        const message = error.response?.data?.message || 'Invalid request';
+        toast.error(message);
+      } else {
+        toast.error('Something went wrong');
+      }
+      setSwiping(false);
+    }
+  };
+
+  const handleUndo = async () => {
+    if (swiping) return;
+    
+    setSwiping(true);
+    
+    try {
+      const response = await axios.post('/users/swipe/undo');
+      
+      if (response.data.success && response.data.undoneUser) {
+        // Check if the undone user is already in the profiles array
+        const userExists = profiles.some(profile => profile._id === response.data.undoneUser._id);
+        
+        if (!userExists) {
+          // Add the undone user back to the beginning of the profiles array
+          setProfiles(prev => [response.data.undoneUser, ...prev]);
+        }
+        
+        // Reset current index to show the undone user
+        setCurrentIndex(0);
+        setShowDetails(false);
+        
+        toast.success(`Undo successful! ${response.data.undoneUser.name} is back in your stack.`, {
+          icon: '↩️',
+          duration: 2000
+        });
+      } else {
+        toast.error('No swipes to undo');
+      }
+    } catch (error) {
+      console.error('Undo error:', error);
+      if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error('Failed to undo last swipe');
+      }
+    } finally {
       setSwiping(false);
     }
   };
@@ -120,7 +191,12 @@ const SwipePage = () => {
           <button
             onClick={() => {
               setCurrentIndex(0);
-              fetchProfiles();
+              setLoading(true);
+              fetchProfiles(true); // Pass true to indicate this is a refresh
+              toast.success('Profiles refreshed! All users are back in your stack.', { 
+                icon: '🎉',
+                duration: 2000 
+              });
             }}
             className="bg-gradient-to-r from-pink-500 to-red-500 text-white px-6 py-3 rounded-full font-medium hover:from-pink-600 hover:to-red-600 transition-all duration-200"
           >
@@ -142,8 +218,38 @@ const SwipePage = () => {
             <Sparkles className="w-6 h-6 text-pink-500 mr-2" />
             <h1 className="text-xl font-bold text-gray-800">Discover</h1>
           </div>
-          <div className="text-sm text-gray-600">
-            {currentIndex + 1} / {profiles.length}
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                setCurrentIndex(0);
+                setLoading(true);
+                fetchProfiles(true);
+                toast.success('All profiles refreshed!', { 
+                  icon: '🔄',
+                  duration: 2000 
+                });
+              }}
+              className="p-2 rounded-full bg-pink-100 hover:bg-pink-200 transition-colors"
+              title="Refresh all profiles"
+            >
+              <RotateCcw className="w-5 h-5 text-pink-600" />
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  console.log('🔐 Current auth status:');
+                  checkAuthStatus();
+                  console.log('👤 Current profile:', currentProfile);
+                }}
+                className="px-2 py-1 text-xs bg-blue-100 text-blue-600 rounded hover:bg-blue-200"
+                title="Debug Info"
+              >
+                Debug
+              </button>
+              <div className="text-sm text-gray-600">
+                {currentIndex + 1} / {profiles.length}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -305,12 +411,9 @@ const SwipePage = () => {
           <motion.button
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
-            onClick={() => {
-              setCurrentIndex(Math.max(0, currentIndex - 1));
-              setShowDetails(false);
-            }}
-            disabled={currentIndex === 0}
-            className="w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-600 hover:text-blue-500 transition-colors disabled:opacity-30"
+            onClick={handleUndo}
+            disabled={swiping}
+            className="w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-600 hover:text-blue-500 transition-colors disabled:opacity-50"
           >
             <RotateCcw className="w-5 h-5" />
           </motion.button>

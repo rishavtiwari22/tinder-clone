@@ -8,7 +8,12 @@
     "dev": "nodemon server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["tinder", "dating", "mern", "social"],
+  "keywords": [
+    "tinder",
+    "dating",
+    "mern",
+    "social"
+  ],
   "author": "",
   "license": "ISC",
   "description": "Backend for Tinder clone application",

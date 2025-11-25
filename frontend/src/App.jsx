@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
+import { SocketProvider } from './contexts/SocketContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import BottomNavigation from './components/BottomNavigation';
 import AuthPage from './pages/Auth/AuthPage';
@@ -14,7 +15,8 @@ import ProfilePage from './pages/Profile/ProfilePage';
 function App() {
   return (
     <AuthProvider>
-      <Router>
+      <SocketProvider>
+        <Router>
         <div className="min-h-screen bg-gray-100">
           <Routes>
             <Route path="/auth" element={<AuthPage />} />
@@ -81,6 +83,7 @@ function App() {
           />
         </div>
       </Router>
+      </SocketProvider>
     </AuthProvider>
   );
 }
