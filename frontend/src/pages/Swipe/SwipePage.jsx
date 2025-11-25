@@ -403,6 +403,7 @@ const SwipePage = () => {
             whileTap={{ scale: 0.9 }}
             onClick={() => handleSwipe('left')}
             disabled={swiping}
+            aria-label="Pass"
             className="w-14 h-14 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-600 hover:text-red-500 transition-colors disabled:opacity-50"
           >
             <X className="w-6 h-6" />
@@ -413,6 +414,7 @@ const SwipePage = () => {
             whileTap={{ scale: 0.9 }}
             onClick={handleUndo}
             disabled={swiping}
+            aria-label="Undo"
             className="w-12 h-12 bg-white rounded-full shadow-lg flex items-center justify-center text-gray-600 hover:text-blue-500 transition-colors disabled:opacity-50"
           >
             <RotateCcw className="w-5 h-5" />
@@ -423,6 +425,7 @@ const SwipePage = () => {
             whileTap={{ scale: 0.9 }}
             onClick={() => handleSwipe('right')}
             disabled={swiping}
+            aria-label="Like"
             className="w-14 h-14 bg-gradient-to-r from-pink-500 to-red-500 rounded-full shadow-lg flex items-center justify-center text-white hover:from-pink-600 hover:to-red-600 transition-all disabled:opacity-50"
           >
             <Heart className="w-6 h-6" />
